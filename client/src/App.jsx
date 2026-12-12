@@ -1,34 +1,32 @@
-import { useEffect, useState } from "react";
-import api from "./services/api";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
-  const [message, setMessage] = useState("Connecting...");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const testConnection = async () => {
-      try {
-        const response = await api.get("/");
-        setMessage(response.data.message);
-      } catch (err) {
-        setError("Unable to connect to backend.");
-        console.error(err);
-      }
-    };
-
-    testConnection();
-  }, []);
-
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "Arial", background: "#f1f5f9" }}>
-      <h1>CampusCare</h1>
-      <h2>Smart Campus Complaint Management</h2>
-      {error ? (
-        <p style={{ color: "red" }}>{error}</p>
-      ) : (
-        <p style={{ color: "green" }}>{message}</p>
-      )}
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+
+          <Route path="/login" element={<Login />} />
+
+          <Route path="/register" element={<Register />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
