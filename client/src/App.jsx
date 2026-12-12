@@ -6,6 +6,10 @@ import Dashboard from "./pages/dashboards/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NewComplaint from "./pages/NewComplaint";
 import MyComplaints from "./pages/MyComplaints";
+import AccountManagement from "./pages/admin/AccountManagement";
+import AdminComplaints from "./pages/admin/AdminComplaints";
+import StaffDashboard from "./pages/staff/StaffDashboard";
+import SuperAdminMonitoring from "./pages/admin/SuperAdminMonitoring";
 
 function App() {
   return (
@@ -41,6 +45,42 @@ function App() {
             element={
               <ProtectedRoute>
                 <MyComplaints />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/accounts"
+            element={
+             <ProtectedRoute>
+             <AccountManagement />
+             </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/complaints"
+            element={
+              <ProtectedRoute>
+                <AdminComplaints />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/staff/dashboard"
+            element={
+              <ProtectedRoute>
+                <StaffDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/super-admin/monitoring"
+            element={
+              <ProtectedRoute>
+                <SuperAdminMonitoring />
               </ProtectedRoute>
             }
           />

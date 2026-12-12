@@ -80,6 +80,21 @@ const complaintSchema = new mongoose.Schema(
       default: "SUBMITTED",
       index: true
     },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true
+    },
+    assignedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    assignedAt: {
+      type: Date,
+      default: null
+    },
     statusHistory: [
       {
         status: {

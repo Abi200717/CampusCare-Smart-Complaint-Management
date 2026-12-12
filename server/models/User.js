@@ -34,6 +34,7 @@ const userSchema = new mongoose.Schema(
         "HOSTEL_STAFF",
         "SUPER_ADMIN"
       ],
+      required: true,
       default: "STUDENT"
     },
     studentType: {

@@ -13,10 +13,6 @@ const dashboardConfig = {
       { title: "Submitted", value: "—", icon: "⏳" },
       { title: "In Progress", value: "—", icon: "🔧" },
       { title: "Resolved", value: "—", icon: "✅" }
-    ],
-    actions: [
-      "Submit New Complaint",
-      "View My Complaints"
     ]
   },
   CAMPUS_ADMIN: {
@@ -27,12 +23,6 @@ const dashboardConfig = {
       { title: "Unassigned", value: "—", icon: "📌" },
       { title: "In Progress", value: "—", icon: "🔧" },
       { title: "Resolved", value: "—", icon: "✅" }
-    ],
-    actions: [
-      "View Campus Complaints",
-      "Assign Campus Staff",
-      "Manage Departments",
-      "View Reports"
     ]
   },
   HOSTEL_ADMIN: {
@@ -43,12 +33,6 @@ const dashboardConfig = {
       { title: "Unassigned", value: "—", icon: "📌" },
       { title: "In Progress", value: "—", icon: "🔧" },
       { title: "Resolved", value: "—", icon: "✅" }
-    ],
-    actions: [
-      "View Hostel Complaints",
-      "Assign Hostel Staff",
-      "Manage Hostel Maintenance",
-      "View Reports"
     ]
   },
   CAMPUS_STAFF: {
@@ -56,14 +40,9 @@ const dashboardConfig = {
     subtitle: "Manage your assigned campus maintenance tasks.",
     cards: [
       { title: "Assigned Tasks", value: "—", icon: "📋" },
-      { title: "Accepted", value: "—", icon: "📥" },
+      { title: "Assigned", value: "—", icon: "📥" },
       { title: "In Progress", value: "—", icon: "🔧" },
-      { title: "Completed Submissions", value: "—", icon: "✅" }
-    ],
-    actions: [
-      "View Assigned Tasks",
-      "Update Task Progress",
-      "Submit Resolution Evidence"
+      { title: "Awaiting Confirmation", value: "—", icon: "✅" }
     ]
   },
   HOSTEL_STAFF: {
@@ -71,14 +50,9 @@ const dashboardConfig = {
     subtitle: "Manage your assigned hostel maintenance tasks.",
     cards: [
       { title: "Assigned Tasks", value: "—", icon: "📋" },
-      { title: "Accepted", value: "—", icon: "📥" },
+      { title: "Assigned", value: "—", icon: "📥" },
       { title: "In Progress", value: "—", icon: "🔧" },
-      { title: "Completed Submissions", value: "—", icon: "✅" }
-    ],
-    actions: [
-      "View Assigned Tasks",
-      "Update Task Progress",
-      "Submit Resolution Evidence"
+      { title: "Awaiting Confirmation", value: "—", icon: "✅" }
     ]
   },
   SUPER_ADMIN: {
@@ -86,15 +60,9 @@ const dashboardConfig = {
     subtitle: "Monitor campus and hostel operations centrally.",
     cards: [
       { title: "Total Complaints", value: "—", icon: "📋" },
-      { title: "Campus Complaints", value: "—", icon: "🏢" },
-      { title: "Hostel Complaints", value: "—", icon: "🏠" },
-      { title: "Active Users", value: "—", icon: "👥" }
-    ],
-    actions: [
-      "Monitor All Complaints",
-      "Manage Users",
-      "Manage Departments",
-      "View System Analytics"
+      { title: "Submitted", value: "—", icon: "📌" },
+      { title: "In Progress", value: "—", icon: "🔧" },
+      { title: "Resolved", value: "—", icon: "✅" }
     ]
   }
 };
@@ -104,23 +72,35 @@ function Dashboard() {
   const [counts, setCounts] = useState({
     total: 0,
     submitted: 0,
+    assigned: 0,
     inProgress: 0,
+    awaitingConfirmation: 0,
     resolved: 0
   });
   const [countsLoading, setCountsLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.role !== "STUDENT") {
+    if (!user?.role) {
       setCountsLoading(false);
       return;
     }
 
     const fetchCounts = async () => {
       try {
-        const response = await api.get("/complaints/my");
-        setCounts(response.data.counts);
+        if (user.role === "STUDENT") {
+          const response = await api.get("/complaints/my");
+          setCounts((prev) => ({ ...prev, ...response.data.counts }));
+        } else if (
+          ["CAMPUS_ADMIN", "HOSTEL_ADMIN", "SUPER_ADMIN"].includes(user.role)
+        ) {
+          const response = await api.get("/admin/complaints");
+          setCounts((prev) => ({ ...prev, ...response.data.counts }));
+        } else if (["CAMPUS_STAFF", "HOSTEL_STAFF"].includes(user.role)) {
+          const response = await api.get("/staff/complaints");
+          setCounts((prev) => ({ ...prev, ...response.data.counts }));
+        }
       } catch (error) {
-        console.error("Unable to fetch complaint counts:", error);
+        console.error("Unable to fetch dashboard counts:", error);
       } finally {
         setCountsLoading(false);
       }
@@ -135,31 +115,89 @@ function Dashboard() {
     return <h2>Dashboard not available for this account.</h2>;
   }
 
-  const cards =
-    user.role === "STUDENT"
-      ? [
-          {
-            title: "My Complaints",
-            value: countsLoading ? "..." : counts.total,
-            icon: "📋"
-          },
-          {
-            title: "Submitted",
-            value: countsLoading ? "..." : counts.submitted,
-            icon: "⏳"
-          },
-          {
-            title: "In Progress",
-            value: countsLoading ? "..." : counts.inProgress,
-            icon: "🔧"
-          },
-          {
-            title: "Resolved",
-            value: countsLoading ? "..." : counts.resolved,
-            icon: "✅"
-          }
-        ]
-      : config.cards;
+  const getCards = () => {
+    if (user.role === "STUDENT") {
+      return [
+        {
+          title: "My Complaints",
+          value: countsLoading ? "..." : counts.total,
+          icon: "📋"
+        },
+        {
+          title: "Submitted",
+          value: countsLoading ? "..." : counts.submitted,
+          icon: "⏳"
+        },
+        {
+          title: "In Progress",
+          value: countsLoading ? "..." : counts.inProgress,
+          icon: "🔧"
+        },
+        {
+          title: "Resolved",
+          value: countsLoading ? "..." : counts.resolved,
+          icon: "✅"
+        }
+      ];
+    }
+
+    if (["CAMPUS_ADMIN", "HOSTEL_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+      return [
+        {
+          title:
+            user.role === "HOSTEL_ADMIN"
+              ? "Hostel Complaints"
+              : "Total Complaints",
+          value: countsLoading ? "..." : counts.total,
+          icon: user.role === "HOSTEL_ADMIN" ? "🏠" : "📋"
+        },
+        {
+          title: "Unassigned",
+          value: countsLoading ? "..." : counts.submitted,
+          icon: "📌"
+        },
+        {
+          title: "In Progress",
+          value: countsLoading ? "..." : counts.inProgress,
+          icon: "🔧"
+        },
+        {
+          title: "Resolved",
+          value: countsLoading ? "..." : counts.resolved,
+          icon: "✅"
+        }
+      ];
+    }
+
+    if (["CAMPUS_STAFF", "HOSTEL_STAFF"].includes(user.role)) {
+      return [
+        {
+          title: "Assigned Tasks",
+          value: countsLoading ? "..." : counts.total,
+          icon: "📋"
+        },
+        {
+          title: "Assigned",
+          value: countsLoading ? "..." : counts.assigned,
+          icon: "📥"
+        },
+        {
+          title: "In Progress",
+          value: countsLoading ? "..." : counts.inProgress,
+          icon: "🔧"
+        },
+        {
+          title: "Awaiting Confirmation",
+          value: countsLoading ? "..." : counts.awaitingConfirmation,
+          icon: "✅"
+        }
+      ];
+    }
+
+    return config.cards;
+  };
+
+  const cards = getCards();
 
   const isHosteller =
     user.role === "STUDENT" && user.studentType === "HOSTELLER";
@@ -180,7 +218,7 @@ function Dashboard() {
         <h2>Quick Actions</h2>
 
         <div className="action-grid">
-          {user.role === "STUDENT" ? (
+          {user.role === "STUDENT" && (
             <>
               <Link to="/new-complaint" className="action-card">
                 <span>Submit New Complaint</span>
@@ -192,13 +230,46 @@ function Dashboard() {
                 <span>→</span>
               </Link>
             </>
-          ) : (
-            config.actions.map((action) => (
-              <button className="action-card" key={action} type="button">
-                <span>{action}</span>
+          )}
+
+          {["CAMPUS_ADMIN", "HOSTEL_ADMIN"].includes(user.role) && (
+            <>
+              <Link to="/admin/complaints" className="action-card">
+                <span>Manage Complaints</span>
                 <span>→</span>
-              </button>
-            ))
+              </Link>
+
+              <Link to="/admin/accounts" className="action-card">
+                <span>Manage Staff Accounts</span>
+                <span>→</span>
+              </Link>
+            </>
+          )}
+
+          {user.role === "SUPER_ADMIN" && (
+            <>
+              <Link to="/super-admin/monitoring" className="action-card">
+                <span>Central Monitoring</span>
+                <span>→</span>
+              </Link>
+
+              <Link to="/admin/complaints" className="action-card">
+                <span>Manage Complaints</span>
+                <span>→</span>
+              </Link>
+
+              <Link to="/admin/accounts" className="action-card">
+                <span>Manage Accounts</span>
+                <span>→</span>
+              </Link>
+            </>
+          )}
+
+          {["CAMPUS_STAFF", "HOSTEL_STAFF"].includes(user.role) && (
+            <Link to="/staff/dashboard" className="action-card">
+              <span>My Assigned Tasks</span>
+              <span>→</span>
+            </Link>
           )}
 
           {isHosteller && (
