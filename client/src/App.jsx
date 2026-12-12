@@ -4,6 +4,8 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/dashboards/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import NewComplaint from "./pages/NewComplaint";
+import MyComplaints from "./pages/MyComplaints";
 
 function App() {
   return (
@@ -21,6 +23,24 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/new-complaint"
+            element={
+              <ProtectedRoute>
+                <NewComplaint />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/my-complaints"
+            element={
+              <ProtectedRoute>
+                <MyComplaints />
               </ProtectedRoute>
             }
           />

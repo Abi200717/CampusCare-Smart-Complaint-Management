@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import api from "../../services/api";
 import DashboardLayout from "./DashboardLayout";
 
 const dashboardConfig = {
@@ -7,14 +10,13 @@ const dashboardConfig = {
     subtitle: "Track your complaints and campus services.",
     cards: [
       { title: "My Complaints", value: "—", icon: "📋" },
-      { title: "Pending", value: "—", icon: "⏳" },
+      { title: "Submitted", value: "—", icon: "⏳" },
       { title: "In Progress", value: "—", icon: "🔧" },
       { title: "Resolved", value: "—", icon: "✅" }
     ],
     actions: [
       "Submit New Complaint",
-      "View My Complaints",
-      "Track Complaint Status"
+      "View My Complaints"
     ]
   },
   CAMPUS_ADMIN: {
@@ -99,11 +101,65 @@ const dashboardConfig = {
 
 function Dashboard() {
   const { user } = useAuth();
+  const [counts, setCounts] = useState({
+    total: 0,
+    submitted: 0,
+    inProgress: 0,
+    resolved: 0
+  });
+  const [countsLoading, setCountsLoading] = useState(true);
+
+  useEffect(() => {
+    if (user?.role !== "STUDENT") {
+      setCountsLoading(false);
+      return;
+    }
+
+    const fetchCounts = async () => {
+      try {
+        const response = await api.get("/complaints/my");
+        setCounts(response.data.counts);
+      } catch (error) {
+        console.error("Unable to fetch complaint counts:", error);
+      } finally {
+        setCountsLoading(false);
+      }
+    };
+
+    fetchCounts();
+  }, [user]);
+
   const config = dashboardConfig[user?.role];
 
   if (!config) {
     return <h2>Dashboard not available for this account.</h2>;
   }
+
+  const cards =
+    user.role === "STUDENT"
+      ? [
+          {
+            title: "My Complaints",
+            value: countsLoading ? "..." : counts.total,
+            icon: "📋"
+          },
+          {
+            title: "Submitted",
+            value: countsLoading ? "..." : counts.submitted,
+            icon: "⏳"
+          },
+          {
+            title: "In Progress",
+            value: countsLoading ? "..." : counts.inProgress,
+            icon: "🔧"
+          },
+          {
+            title: "Resolved",
+            value: countsLoading ? "..." : counts.resolved,
+            icon: "✅"
+          }
+        ]
+      : config.cards;
 
   const isHosteller =
     user.role === "STUDENT" && user.studentType === "HOSTELLER";
@@ -111,7 +167,7 @@ function Dashboard() {
   return (
     <DashboardLayout title={config.title} subtitle={config.subtitle}>
       <div className="dashboard-stats">
-        {config.cards.map((card) => (
+        {cards.map((card) => (
           <div className="stat-card" key={card.title}>
             <div className="stat-icon">{card.icon}</div>
             <p>{card.title}</p>
@@ -124,17 +180,34 @@ function Dashboard() {
         <h2>Quick Actions</h2>
 
         <div className="action-grid">
-          {config.actions.map((action) => (
-            <button className="action-card" key={action} type="button">
-              <span>{action}</span>
-              <span>→</span>
-            </button>
-          ))}
+          {user.role === "STUDENT" ? (
+            <>
+              <Link to="/new-complaint" className="action-card">
+                <span>Submit New Complaint</span>
+                <span>→</span>
+              </Link>
+
+              <Link to="/my-complaints" className="action-card">
+                <span>View My Complaints</span>
+                <span>→</span>
+              </Link>
+            </>
+          ) : (
+            config.actions.map((action) => (
+              <button className="action-card" key={action} type="button">
+                <span>{action}</span>
+                <span>→</span>
+              </button>
+            ))
+          )}
 
           {isHosteller && (
             <div className="hostel-note">
-              Your account is registered as a hosteller. You can submit both
-              campus and hostel complaints.
+              Your account is registered as a hosteller
+              {user.hostelDetails?.hostelWing
+                ? ` (${user.hostelDetails.hostelWing === "MENS" ? "Men's Hostel" : "Ladies' Hostel"})`
+                : ""}
+              . You can submit both campus and hostel complaints.
             </div>
           )}
 

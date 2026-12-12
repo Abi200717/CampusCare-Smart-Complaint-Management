@@ -49,8 +49,23 @@ const userSchema = new mongoose.Schema(
     hostelDetails: {
       hostelName: String,
       block: String,
-      roomNumber: String
-    },
+      roomNumber: String,
+      hostelWing: {
+        type: String,
+      enum: ["MENS", "LADIES"],
+    required: function () {
+      return this.role === "STUDENT" && this.studentType === "HOSTELLER";
+    }
+  }
+},
+
+hostelWing: {
+  type: String,
+  enum: ["MENS", "LADIES"],
+  required: function () {
+    return ["HOSTEL_ADMIN", "HOSTEL_STAFF"].includes(this.role);
+  }
+},
     isActive: {
       type: Boolean,
       default: true

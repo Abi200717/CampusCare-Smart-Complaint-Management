@@ -1,0 +1,185 @@
+const Complaint = require("../models/Complaint");
+
+// POST: Submit a new complaint
+const createComplaint = async (req, res) => {
+  try {
+    const { domain, category, title, description, priority, location } = req.body;
+
+    // Required fields
+    if (!domain || !category || !title || !description) {
+      return res.status(400).json({
+        message: "Please provide all required complaint details."
+      });
+    }
+
+    // Validate domain
+    if (!["CAMPUS", "HOSTEL"].includes(domain)) {
+      return res.status(400).json({
+        message: "Invalid complaint domain."
+      });
+    }
+
+    // Enforce Day Scholar vs Hosteller & assign hostelWing from user profile
+    let hostelWing = undefined;
+
+    if (domain === "HOSTEL") {
+      if (req.user.studentType !== "HOSTELLER") {
+        return res.status(403).json({
+          message: "Day scholars can only submit campus complaints."
+        });
+      }
+
+      hostelWing = req.user.hostelDetails?.hostelWing;
+
+      if (!["MENS", "LADIES"].includes(hostelWing)) {
+        return res.status(400).json({
+          message: "Your hostel wing is missing from your profile."
+        });
+      }
+    }
+
+    // Validate category
+    const allowedCategories = [
+      "ELECTRICAL",
+      "PLUMBING",
+      "CLEANLINESS",
+      "FURNITURE",
+      "INTERNET",
+      "WATER_SUPPLY",
+      "LIGHTING",
+      "CLASSROOM",
+      "RESTROOM",
+      "HOSTEL_MAINTENANCE",
+      "OTHER"
+    ];
+
+    if (!allowedCategories.includes(category)) {
+      return res.status(400).json({
+        message: "Invalid complaint category."
+      });
+    }
+
+    // Validate priority
+    const selectedPriority = priority || "MEDIUM";
+
+    if (!["LOW", "MEDIUM", "HIGH"].includes(selectedPriority)) {
+      return res.status(400).json({
+        message: "Invalid priority."
+      });
+    }
+
+    // Validate location
+    if (!location || typeof location !== "object") {
+      return res.status(400).json({
+        message: "Location details are required."
+      });
+    }
+
+    if (domain === "CAMPUS" && (!location.building || !location.area)) {
+      return res.status(400).json({
+        message: "Campus building and area are required."
+      });
+    }
+
+    if (
+      domain === "HOSTEL" &&
+      (!location.hostelName || !location.hostelBlock || !location.roomNumber)
+    ) {
+      return res.status(400).json({
+        message: "Hostel name, block and room number are required."
+      });
+    }
+
+    // Generate complaint ID
+    const complaintId = await Complaint.generateComplaintId();
+
+    // Create complaint
+    const complaint = await Complaint.create({
+      complaintId,
+      studentId: req.user._id,
+      domain,
+      hostelWing,
+      category,
+      title,
+      description,
+      priority: selectedPriority,
+      location,
+      status: "SUBMITTED",
+      statusHistory: [
+        {
+          status: "SUBMITTED",
+          remarks: "Complaint submitted by student."
+        }
+      ]
+    });
+
+    return res.status(201).json({
+      message: "Complaint submitted successfully!",
+      complaint
+    });
+  } catch (error) {
+    console.error("Create complaint error:", error);
+    return res.status(500).json({
+      message: "Unable to submit complaint."
+    });
+  }
+};
+
+// GET: Retrieve complaints belonging to logged-in student
+const getMyComplaints = async (req, res) => {
+  try {
+    const complaints = await Complaint.find({
+      studentId: req.user._id
+    }).sort({ createdAt: -1 });
+
+    const counts = {
+      total: complaints.length,
+      submitted: 0,
+      assigned: 0,
+      inProgress: 0,
+      awaitingConfirmation: 0,
+      resolved: 0,
+      reopened: 0
+    };
+
+    complaints.forEach((complaint) => {
+      switch (complaint.status) {
+        case "SUBMITTED":
+          counts.submitted++;
+          break;
+        case "ASSIGNED":
+          counts.assigned++;
+          break;
+        case "IN_PROGRESS":
+          counts.inProgress++;
+          break;
+        case "AWAITING_CONFIRMATION":
+          counts.awaitingConfirmation++;
+          break;
+        case "RESOLVED":
+          counts.resolved++;
+          break;
+        case "REOPENED":
+          counts.reopened++;
+          break;
+        default:
+          break;
+      }
+    });
+
+    return res.status(200).json({
+      complaints,
+      counts
+    });
+  } catch (error) {
+    console.error("Get complaints error:", error);
+    return res.status(500).json({
+      message: "Unable to retrieve complaints."
+    });
+  }
+};
+
+module.exports = {
+  createComplaint,
+  getMyComplaints
+};

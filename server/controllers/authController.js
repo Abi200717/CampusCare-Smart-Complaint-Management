@@ -47,10 +47,11 @@ const registerUser = async (req, res) => {
       studentType === "HOSTELLER" &&
       (!hostelDetails?.hostelName ||
         !hostelDetails?.block ||
-        !hostelDetails?.roomNumber)
+        !hostelDetails?.roomNumber ||
+        !["MENS", "LADIES"].includes(hostelDetails?.hostelWing))
     ) {
       return res.status(400).json({
-        message: "Hostel details are required."
+        message: "Complete hostel details including hostel wing are required."
       });
     }
 
@@ -78,7 +79,15 @@ const registerUser = async (req, res) => {
       studentType,
       department,
       year,
-      hostelDetails: studentType === "HOSTELLER" ? hostelDetails : undefined
+      hostelDetails:
+        studentType === "HOSTELLER"
+          ? {
+              hostelName: hostelDetails.hostelName,
+              block: hostelDetails.block,
+              roomNumber: hostelDetails.roomNumber,
+              hostelWing: hostelDetails.hostelWing
+            }
+          : undefined
     });
 
     const token = generateToken(user);
@@ -91,7 +100,9 @@ const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        studentType: user.studentType
+        studentType: user.studentType,
+        hostelDetails: user.hostelDetails,
+        hostelWing: user.hostelWing
       }
     });
   } catch (error) {
@@ -143,7 +154,9 @@ const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        studentType: user.studentType
+        studentType: user.studentType,
+        hostelDetails: user.hostelDetails,
+        hostelWing: user.hostelWing
       }
     });
   } catch (error) {
@@ -162,7 +175,9 @@ const getMe = async (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
-      studentType: req.user.studentType
+      studentType: req.user.studentType,
+      hostelDetails: req.user.hostelDetails,
+      hostelWing: req.user.hostelWing
     }
   });
 };

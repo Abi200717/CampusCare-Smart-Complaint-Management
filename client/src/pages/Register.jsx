@@ -16,7 +16,8 @@ function Register() {
     year: "3",
     hostelName: "",
     block: "",
-    roomNumber: ""
+    roomNumber: "",
+    hostelWing: ""
   });
 
   const [error, setError] = useState("");
@@ -48,7 +49,8 @@ function Register() {
       details.hostelDetails = {
         hostelName: form.hostelName,
         block: form.block,
-        roomNumber: form.roomNumber
+        roomNumber: form.roomNumber,
+        hostelWing: form.hostelWing
       };
     }
 
@@ -157,6 +159,18 @@ function Register() {
           {form.studentType === "HOSTELLER" && (
             <>
               <h3>Hostel Information</h3>
+
+              <label>Hostel Wing</label>
+              <select
+                name="hostelWing"
+                value={form.hostelWing}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Select Hostel Wing</option>
+                <option value="MENS">Men's Hostel</option>
+                <option value="LADIES">Ladies' Hostel</option>
+              </select>
 
               <label>Hostel Name</label>
               <input
