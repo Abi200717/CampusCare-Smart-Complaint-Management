@@ -67,6 +67,40 @@ const complaintSchema = new mongoose.Schema(
       hostelName: String,
       hostelBlock: String
     },
+    beforeImages: [
+   {
+     url: {
+       type: String,
+       required: true
+     },
+     originalName: String,
+     uploadedAt: {
+       type: Date,
+       default: Date.now
+     },
+     uploadedBy: {
+       type: mongoose.Schema.Types.ObjectId,
+       ref: "User"
+     }
+   }
+ ],
+ afterImages: [
+   {
+     url: {
+       type: String,
+       required: true
+     },
+     originalName: String,
+     uploadedAt: {
+       type: Date,
+       default: Date.now
+     },
+     uploadedBy: {
+       type: mongoose.Schema.Types.ObjectId,
+       ref: "User"
+     }
+   }
+ ],
     status: {
       type: String,
       enum: [

@@ -1,12 +1,24 @@
+const fs = require("fs");
+const path = require("path");
 const Complaint = require("../models/Complaint");
 
 // POST: Submit a new complaint
 const createComplaint = async (req, res) => {
+  const cleanupUploadedFiles = () => {
+    (req.files || []).forEach((file) => {
+      fs.unlink(
+        path.join(__dirname, "../uploads/complaints", file.filename),
+        () => {}
+      );
+    });
+  };
+
   try {
     const { domain, category, title, description, priority, location } = req.body;
 
     // Required fields
     if (!domain || !category || !title || !description) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Please provide all required complaint details."
       });
@@ -14,6 +26,7 @@ const createComplaint = async (req, res) => {
 
     // Validate domain
     if (!["CAMPUS", "HOSTEL"].includes(domain)) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Invalid complaint domain."
       });
@@ -24,6 +37,7 @@ const createComplaint = async (req, res) => {
 
     if (domain === "HOSTEL") {
       if (req.user.studentType !== "HOSTELLER") {
+        cleanupUploadedFiles();
         return res.status(403).json({
           message: "Day scholars can only submit campus complaints."
         });
@@ -32,6 +46,7 @@ const createComplaint = async (req, res) => {
       hostelWing = req.user.hostelDetails?.hostelWing;
 
       if (!["MENS", "LADIES"].includes(hostelWing)) {
+        cleanupUploadedFiles();
         return res.status(400).json({
           message: "Your hostel wing is missing from your profile."
         });
@@ -54,6 +69,7 @@ const createComplaint = async (req, res) => {
     ];
 
     if (!allowedCategories.includes(category)) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Invalid complaint category."
       });
@@ -63,19 +79,37 @@ const createComplaint = async (req, res) => {
     const selectedPriority = priority || "MEDIUM";
 
     if (!["LOW", "MEDIUM", "HIGH"].includes(selectedPriority)) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Invalid priority."
       });
     }
 
-    // Validate location
-    if (!location || typeof location !== "object") {
+    // Parse & validate location (supports FormData JSON strings and plain objects)
+    let parsedLocation = location;
+    if (typeof parsedLocation === "string") {
+      try {
+        parsedLocation = JSON.parse(parsedLocation);
+      } catch {
+        cleanupUploadedFiles();
+        return res.status(400).json({
+          message: "Invalid location format."
+        });
+      }
+    }
+
+    if (!parsedLocation || typeof parsedLocation !== "object") {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Location details are required."
       });
     }
 
-    if (domain === "CAMPUS" && (!location.building || !location.area)) {
+    if (
+      domain === "CAMPUS" &&
+      (!parsedLocation.building || !parsedLocation.area)
+    ) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Campus building and area are required."
       });
@@ -83,12 +117,23 @@ const createComplaint = async (req, res) => {
 
     if (
       domain === "HOSTEL" &&
-      (!location.hostelName || !location.hostelBlock || !location.roomNumber)
+      (!parsedLocation.hostelName ||
+        !parsedLocation.hostelBlock ||
+        !parsedLocation.roomNumber)
     ) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Hostel name, block and room number are required."
       });
     }
+
+    // Prepare uploaded before-repair evidence
+    const beforeImages = (req.files || []).map((file) => ({
+      url: `/uploads/complaints/${file.filename}`,
+      originalName: file.originalname,
+      uploadedAt: new Date(),
+      uploadedBy: req.user._id
+    }));
 
     // Generate complaint ID
     const complaintId = await Complaint.generateComplaintId();
@@ -103,7 +148,8 @@ const createComplaint = async (req, res) => {
       title,
       description,
       priority: selectedPriority,
-      location,
+      location: parsedLocation,
+      beforeImages,
       status: "SUBMITTED",
       statusHistory: [
         {
@@ -121,6 +167,7 @@ const createComplaint = async (req, res) => {
       complaint
     });
   } catch (error) {
+    cleanupUploadedFiles();
     console.error("Create complaint error:", error);
     return res.status(500).json({
       message: "Unable to submit complaint."

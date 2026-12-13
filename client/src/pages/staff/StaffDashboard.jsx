@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import ImageEvidence from "../../components/ImageEvidence";
 
 export default function StaffDashboard() {
   const [complaints, setComplaints] = useState([]);
@@ -10,6 +11,7 @@ export default function StaffDashboard() {
     awaitingConfirmation: 0
   });
   const [remarks, setRemarks] = useState({});
+  const [afterImages, setAfterImages] = useState({});
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -39,16 +41,33 @@ export default function StaffDashboard() {
       return;
     }
 
+    const selectedFiles = afterImages[complaintId] || [];
+    if (status === "AWAITING_CONFIRMATION" && selectedFiles.length === 0) {
+      setMessage("Please upload at least one completion proof photo.");
+      return;
+    }
+
     try {
-      await api.patch(`/staff/complaints/${complaintId}/status`, {
-        status,
-        remarks: remark
-      });
+      const data = new FormData();
+      data.append("status", status);
+      data.append("remarks", remark);
+
+      if (status === "AWAITING_CONFIRMATION") {
+        selectedFiles.forEach((file) => {
+          data.append("afterImages", file);
+        });
+      }
+
+      await api.patch(`/staff/complaints/${complaintId}/status`, data);
 
       setMessage("Complaint updated successfully.");
       setRemarks((old) => ({
         ...old,
         [complaintId]: ""
+      }));
+      setAfterImages((old) => ({
+        ...old,
+        [complaintId]: []
       }));
 
       await loadTasks();
@@ -115,6 +134,11 @@ export default function StaffDashboard() {
                 <strong>Status:</strong> {complaint.status.replaceAll("_", " ")}
               </p>
 
+              <ImageEvidence
+                beforeImages={complaint.beforeImages || []}
+                afterImages={complaint.afterImages || []}
+              />
+
               {["ASSIGNED", "IN_PROGRESS", "REOPENED"].includes(
                 complaint.status
               ) ? (
@@ -132,6 +156,42 @@ export default function StaffDashboard() {
                       }))
                     }
                   />
+
+                  {complaint.status === "IN_PROGRESS" && (
+                    <div className="completion-upload">
+                      <label>Upload Completion Proof Photos</label>
+
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length > 4) {
+                            alert("You can upload a maximum of 4 images.");
+                            e.target.value = "";
+                            return;
+                          }
+                          if (
+                            files.some((file) => file.size > 5 * 1024 * 1024)
+                          ) {
+                            alert("Each image must be 5 MB or smaller.");
+                            e.target.value = "";
+                            return;
+                          }
+                          setAfterImages((previous) => ({
+                            ...previous,
+                            [complaint._id]: files
+                          }));
+                        }}
+                      />
+
+                      <p className="form-hint">
+                        {(afterImages[complaint._id] || []).length} image(s)
+                        selected
+                      </p>
+                    </div>
+                  )}
 
                   {["ASSIGNED", "REOPENED"].includes(complaint.status) && (
                     <button

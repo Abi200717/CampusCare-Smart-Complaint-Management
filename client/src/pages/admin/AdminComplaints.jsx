@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import ImageEvidence from "../../components/ImageEvidence";
 
 export default function AdminComplaints() {
   const { user } = useAuth();
@@ -106,6 +107,11 @@ export default function AdminComplaints() {
 
                 <h3>{complaint.title}</h3>
                 <p>{complaint.description}</p>
+
+                <ImageEvidence
+                  beforeImages={complaint.beforeImages || []}
+                  afterImages={complaint.afterImages || []}
+                />
 
                 <p>
                   <strong>Domain:</strong> {complaint.domain}

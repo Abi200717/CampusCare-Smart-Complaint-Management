@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import ImageEvidence from "../../components/ImageEvidence";
 
 export default function SuperAdminMonitoring() {
   const [filter, setFilter] = useState("ALL");
@@ -117,6 +118,11 @@ export default function SuperAdminMonitoring() {
 
                 <h3>{complaint.title}</h3>
                 <p>{complaint.description}</p>
+
+                <ImageEvidence
+                  beforeImages={complaint.beforeImages || []}
+                  afterImages={complaint.afterImages || []}
+                />
 
                 <p>
                   <strong>Domain:</strong> {complaint.domain}

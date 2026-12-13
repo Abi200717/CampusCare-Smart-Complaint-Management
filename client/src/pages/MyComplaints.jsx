@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import ImageEvidence from "../components/ImageEvidence";
 
 export default function MyComplaints() {
   const [complaints, setComplaints] = useState([]);
@@ -127,6 +128,11 @@ export default function MyComplaints() {
 
                 <h3>{complaint.title}</h3>
                 <p>{complaint.description}</p>
+
+                <ImageEvidence
+                  beforeImages={complaint.beforeImages || []}
+                  afterImages={complaint.afterImages || []}
+                />
 
                 <div className="complaint-meta">
                   <span>{complaint.domain}</span>

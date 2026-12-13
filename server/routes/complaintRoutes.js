@@ -5,11 +5,18 @@ const {
 } = require("../controllers/complaintController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { confirmResolution } = require("../controllers/resolutionController");
+const { uploadBeforeImages } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
 // Only authenticated students can submit complaints
-router.post("/", protect, authorize("STUDENT"), createComplaint);
+router.post(
+  "/",
+  protect,
+  authorize("STUDENT"),
+  uploadBeforeImages,
+  createComplaint
+);
 
 // Students can view only their own complaints
 router.get("/my", protect, authorize("STUDENT"), getMyComplaints);

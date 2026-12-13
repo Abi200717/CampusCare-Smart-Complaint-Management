@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
@@ -20,10 +20,22 @@ function NewComplaint() {
     hostelBlock: user?.hostelDetails?.block || ""
   });
 
+  const [beforeImages, setBeforeImages] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const isHosteller = user?.studentType === "HOSTELLER";
+
+  const previewUrls = useMemo(
+    () => beforeImages.map((file) => URL.createObjectURL(file)),
+    [beforeImages]
+  );
+
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previewUrls]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -31,6 +43,26 @@ function NewComplaint() {
       ...previous,
       [name]: value
     }));
+  };
+
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files || []);
+
+    if (files.length > 4) {
+      alert("You can upload a maximum of 4 images.");
+      e.target.value = "";
+      setBeforeImages([]);
+      return;
+    }
+
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      alert("Each image must be 5 MB or smaller.");
+      e.target.value = "";
+      setBeforeImages([]);
+      return;
+    }
+
+    setBeforeImages(files);
   };
 
   const handleSubmit = async (e) => {
@@ -52,14 +84,19 @@ function NewComplaint() {
           };
 
     try {
-      const response = await api.post("/complaints", {
-        domain: form.domain,
-        category: form.category,
-        title: form.title,
-        description: form.description,
-        priority: form.priority,
-        location
+      const data = new FormData();
+      data.append("domain", form.domain);
+      data.append("category", form.category);
+      data.append("title", form.title);
+      data.append("description", form.description);
+      data.append("priority", form.priority);
+      data.append("location", JSON.stringify(location));
+
+      beforeImages.forEach((file) => {
+        data.append("beforeImages", file);
       });
+
+      const response = await api.post("/complaints", data);
 
       alert(
         `Complaint submitted successfully!\nComplaint ID: ${response.data.complaint.complaintId}`
@@ -223,6 +260,38 @@ function NewComplaint() {
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
           </select>
+
+          <div className="form-group">
+            <label htmlFor="beforeImages">Upload Issue Photos (Optional)</label>
+
+            <p className="form-hint">
+              Upload up to 4 photos showing the issue. Maximum 5 MB each.
+            </p>
+
+            <input
+              id="beforeImages"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleImageChange}
+            />
+
+            <p className="form-hint">
+              {beforeImages.length} image(s) selected
+            </p>
+
+            {previewUrls.length > 0 && (
+              <div className="selected-image-preview">
+                {previewUrls.map((src, index) => (
+                  <img
+                    key={`${beforeImages[index]?.name}-${index}`}
+                    src={src}
+                    alt={`Selected issue ${index + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
 
           <button type="submit" disabled={loading}>
             {loading ? "Submitting..." : "Submit Complaint"}

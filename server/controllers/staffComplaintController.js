@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const Complaint = require("../models/Complaint");
 
 // GET /api/staff/complaints
@@ -53,20 +55,45 @@ const getMyAssignedComplaints = async (req, res) => {
 
 // PATCH /api/staff/complaints/:id/status
 const updateComplaintStatus = async (req, res) => {
+  const cleanupUploadedFiles = () => {
+    (req.files || []).forEach((file) => {
+      fs.unlink(
+        path.join(__dirname, "../uploads/complaints", file.filename),
+        () => {}
+      );
+    });
+  };
+
   try {
     const { id } = req.params;
     const { status, remarks } = req.body;
     const staff = req.user;
 
+    const uploadedAfterImages = (req.files || []).map((file) => ({
+      url: `/uploads/complaints/${file.filename}`,
+      originalName: file.originalname,
+      uploadedAt: new Date(),
+      uploadedBy: staff._id
+    }));
+
     if (!["IN_PROGRESS", "AWAITING_CONFIRMATION"].includes(status)) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Invalid staff status update."
       });
     }
 
     if (!remarks || !remarks.trim()) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Please provide remarks for this update."
+      });
+    }
+
+    if (status === "AWAITING_CONFIRMATION" && uploadedAfterImages.length === 0) {
+      cleanupUploadedFiles();
+      return res.status(400).json({
+        message: "Please upload at least one completion proof image."
       });
     }
 
@@ -76,12 +103,14 @@ const updateComplaintStatus = async (req, res) => {
     });
 
     if (!complaint) {
+      cleanupUploadedFiles();
       return res.status(404).json({
         message: "Assigned complaint not found."
       });
     }
 
     if (staff.role === "CAMPUS_STAFF" && complaint.domain !== "CAMPUS") {
+      cleanupUploadedFiles();
       return res.status(403).json({
         message: "You cannot update this complaint."
       });
@@ -92,6 +121,7 @@ const updateComplaintStatus = async (req, res) => {
       (complaint.domain !== "HOSTEL" ||
         complaint.hostelWing !== staff.hostelWing)
     ) {
+      cleanupUploadedFiles();
       return res.status(403).json({
         message: "You cannot update complaints outside your hostel wing."
       });
@@ -101,6 +131,7 @@ const updateComplaintStatus = async (req, res) => {
       status === "IN_PROGRESS" &&
       !["ASSIGNED", "REOPENED"].includes(complaint.status)
     ) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Only assigned or reopened complaints can be moved to In Progress."
       });
@@ -110,9 +141,14 @@ const updateComplaintStatus = async (req, res) => {
       status === "AWAITING_CONFIRMATION" &&
       complaint.status !== "IN_PROGRESS"
     ) {
+      cleanupUploadedFiles();
       return res.status(400).json({
         message: "Only in-progress complaints can await confirmation."
       });
+    }
+
+    if (status === "AWAITING_CONFIRMATION") {
+      complaint.afterImages.push(...uploadedAfterImages);
     }
 
     complaint.status = status;
@@ -131,6 +167,7 @@ const updateComplaintStatus = async (req, res) => {
       complaint
     });
   } catch (error) {
+    cleanupUploadedFiles();
     console.error("Update staff complaint error:", error);
     return res.status(500).json({
       message: "Unable to update complaint status."
