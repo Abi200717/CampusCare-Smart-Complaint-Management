@@ -105,9 +105,12 @@ const assignComplaint = async (req, res) => {
     complaint.status = "ASSIGNED";
 
     complaint.statusHistory.push({
-      status: "ASSIGNED",
-      remarks: `Assigned to ${staff.name}.`
-    });
+  status: "ASSIGNED",
+  changedAt: new Date(),
+  remarks: `Assigned to ${staff.name}.`,
+  changedBy: admin._id,
+  actorRole: admin.role
+});
 
     await complaint.save();
 

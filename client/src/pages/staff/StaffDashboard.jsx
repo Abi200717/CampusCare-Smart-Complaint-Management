@@ -115,8 +115,9 @@ export default function StaffDashboard() {
                 <strong>Status:</strong> {complaint.status.replaceAll("_", " ")}
               </p>
 
-              {complaint.status === "ASSIGNED" ||
-              complaint.status === "IN_PROGRESS" ? (
+              {["ASSIGNED", "IN_PROGRESS", "REOPENED"].includes(
+                complaint.status
+              ) ? (
                 <>
                   <label>Work Remarks</label>
 
@@ -132,13 +133,15 @@ export default function StaffDashboard() {
                     }
                   />
 
-                  {complaint.status === "ASSIGNED" && (
+                  {["ASSIGNED", "REOPENED"].includes(complaint.status) && (
                     <button
                       onClick={() =>
                         updateStatus(complaint._id, "IN_PROGRESS")
                       }
                     >
-                      Start Work
+                      {complaint.status === "REOPENED"
+                        ? "Resume Work"
+                        : "Start Work"}
                     </button>
                   )}
 

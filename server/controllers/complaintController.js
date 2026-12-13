@@ -108,7 +108,10 @@ const createComplaint = async (req, res) => {
       statusHistory: [
         {
           status: "SUBMITTED",
-          remarks: "Complaint submitted by student."
+          changedAt: new Date(),
+          remarks: "Complaint submitted by student.",
+          changedBy: req.user._id,
+          actorRole: req.user.role
         }
       ]
     });
@@ -130,7 +133,11 @@ const getMyComplaints = async (req, res) => {
   try {
     const complaints = await Complaint.find({
       studentId: req.user._id
-    }).sort({ createdAt: -1 });
+    })
+      .populate("assignedTo", "name email role hostelWing")
+      .populate("assignedBy", "name email")
+      .populate("statusHistory.changedBy", "name role")
+      .sort({ createdAt: -1 });
 
     const counts = {
       total: complaints.length,

@@ -80,6 +80,22 @@ const complaintSchema = new mongoose.Schema(
       default: "SUBMITTED",
       index: true
     },
+    resolutionFeedback: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: ""
+    },
+    resolutionRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null
+    },
+    resolutionConfirmedAt: {
+      type: Date,
+      default: null
+    },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -105,9 +121,38 @@ const complaintSchema = new mongoose.Schema(
           type: Date,
           default: Date.now
         },
-        remarks: String
+        remarks: {
+          type: String,
+          trim: true
+        },
+        changedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          default: null
+        },
+        actorRole: {
+          type: String,
+          enum: [
+            "STUDENT",
+            "CAMPUS_ADMIN",
+            "HOSTEL_ADMIN",
+            "CAMPUS_STAFF",
+            "HOSTEL_STAFF",
+            "SUPER_ADMIN"
+          ]
+        },
+        feedback: {
+          type: String,
+          trim: true,
+          maxlength: 1000
+        },
+        rating: {
+          type: Number,
+          min: 1,
+          max: 5
+        }
       }
-    ]
+    ],
   },
   { timestamps: true }
 );

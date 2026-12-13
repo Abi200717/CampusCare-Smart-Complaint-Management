@@ -97,9 +97,12 @@ const updateComplaintStatus = async (req, res) => {
       });
     }
 
-    if (status === "IN_PROGRESS" && complaint.status !== "ASSIGNED") {
+    if (
+      status === "IN_PROGRESS" &&
+      !["ASSIGNED", "REOPENED"].includes(complaint.status)
+    ) {
       return res.status(400).json({
-        message: "Only assigned complaints can be moved to In Progress."
+        message: "Only assigned or reopened complaints can be moved to In Progress."
       });
     }
 
@@ -115,7 +118,10 @@ const updateComplaintStatus = async (req, res) => {
     complaint.status = status;
     complaint.statusHistory.push({
       status,
-      remarks: remarks.trim()
+      changedAt: new Date(),
+      remarks: remarks.trim(),
+      changedBy: staff._id,
+      actorRole: staff.role
     });
 
     await complaint.save();
