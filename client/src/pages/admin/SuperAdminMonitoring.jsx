@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import ImageEvidence from "../../components/ImageEvidence";
+import DashboardLayout from "../dashboards/DashboardLayout";
 
 export default function SuperAdminMonitoring() {
   const [filter, setFilter] = useState("ALL");
@@ -49,15 +50,14 @@ export default function SuperAdminMonitoring() {
     { value: "LADIES", label: "Ladies' Hostel" }
   ];
 
-  return (
-    <div className="complaint-page">
-      <div className="complaint-list-header">
-        <div>
-          <h2>Central Monitoring</h2>
-          <p>Monitor all campus and hostel operations.</p>
-        </div>
-      </div>
+  const getStatusClass = (value) =>
+    value?.toLowerCase().replaceAll("_", "-");
 
+  return (
+    <DashboardLayout
+      title="Central Monitoring"
+      subtitle="Monitor campus and hostel operations across all domains and wings."
+    >
       <div className="monitoring-filters">
         {filterButtons.map((item) => (
           <button
@@ -72,7 +72,7 @@ export default function SuperAdminMonitoring() {
         ))}
       </div>
 
-      {message && <p>{message}</p>}
+      {message && <div className="resolution-message">{message}</div>}
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -96,62 +96,63 @@ export default function SuperAdminMonitoring() {
         </div>
       </div>
 
-      <div className="complaint-list-container">
-        <h3>
+      <div className="dashboard-section">
+        <h2>
           {filterButtons.find((item) => item.value === filter)?.label}
-        </h3>
+        </h2>
 
         {loading ? (
-          <p>Loading complaints...</p>
+          <div className="empty-state">
+            <p>Loading complaints...</p>
+          </div>
         ) : complaints.length === 0 ? (
-          <p>No complaints available in this category.</p>
+          <div className="empty-state">
+            <h3>No complaints available</h3>
+            <p>There are no complaints recorded in this category yet.</p>
+          </div>
         ) : (
           <div className="complaint-list">
             {complaints.map((complaint) => (
               <div className="complaint-item" key={complaint._id}>
                 <div className="complaint-item-top">
-                  <strong>{complaint.complaintId}</strong>
-                  <span>
+                  <span className="complaint-id">{complaint.complaintId}</span>
+                  <span
+                    className={`status-badge ${getStatusClass(
+                      complaint.status
+                    )}`}
+                  >
                     {complaint.status.replaceAll("_", " ")}
                   </span>
                 </div>
 
                 <h3>{complaint.title}</h3>
-                <p>{complaint.description}</p>
+                <p className="complaint-description">{complaint.description}</p>
+
+                <div className="complaint-meta">
+                  <span>
+                    Domain: {complaint.domain}
+                    {complaint.hostelWing && ` - ${complaint.hostelWing}`}
+                  </span>
+                  <span>Category: {complaint.category}</span>
+                  <span>Priority: {complaint.priority}</span>
+                  <span>
+                    Student: {complaint.studentId?.name || "Student"}
+                  </span>
+                  <span>
+                    Assigned Staff:{" "}
+                    {complaint.assignedTo?.name || "Not assigned"}
+                  </span>
+                </div>
 
                 <ImageEvidence
                   beforeImages={complaint.beforeImages || []}
                   afterImages={complaint.afterImages || []}
                 />
-
-                <p>
-                  <strong>Domain:</strong> {complaint.domain}
-                </p>
-
-                {complaint.hostelWing && (
-                  <p>
-                    <strong>Hostel Wing:</strong> {complaint.hostelWing}
-                  </p>
-                )}
-
-                <p>
-                  <strong>Student:</strong>{" "}
-                  {complaint.studentId?.name || "Student"}
-                </p>
-
-                <p>
-                  <strong>Assigned Staff:</strong>{" "}
-                  {complaint.assignedTo?.name || "Not assigned"}
-                </p>
-
-                <p>
-                  <strong>Priority:</strong> {complaint.priority}
-                </p>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

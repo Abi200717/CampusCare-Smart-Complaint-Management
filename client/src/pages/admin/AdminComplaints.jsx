@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
-import { useAuth } from "../../context/AuthContext";
 import ImageEvidence from "../../components/ImageEvidence";
+import DashboardLayout from "../dashboards/DashboardLayout";
 
 export default function AdminComplaints() {
-  const { user } = useAuth();
   const [complaints, setComplaints] = useState([]);
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,17 +64,30 @@ export default function AdminComplaints() {
     });
   };
 
+  const getStatusClass = (value) =>
+    value?.toLowerCase().replaceAll("_", "-");
+
   return (
-    <div className="complaint-list-container">
-      <div className="complaint-list-header">
+    <DashboardLayout
+      title="Manage Complaints"
+      subtitle="Review domain complaints, inspect photo evidence, and assign eligible staff."
+    >
+      <div className="page-header-bar">
         <div>
-          <h2>Manage Complaints</h2>
-          <p>View complaints and assign them to staff.</p>
+          <span className="page-eyebrow">FILTER BY STATUS</span>
         </div>
 
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
+          style={{
+            padding: "10px 14px",
+            borderRadius: "8px",
+            border: "1px solid #cbd5e1",
+            background: "#ffffff",
+            fontWeight: 600,
+            color: "#1e293b"
+          }}
         >
           <option value="">All Statuses</option>
           <option value="SUBMITTED">Submitted</option>
@@ -87,12 +99,17 @@ export default function AdminComplaints() {
         </select>
       </div>
 
-      {message && <p>{message}</p>}
+      {message && <div className="resolution-message">{message}</div>}
 
       {loading ? (
-        <p>Loading complaints...</p>
+        <div className="empty-state">
+          <p>Loading complaints...</p>
+        </div>
       ) : complaints.length === 0 ? (
-        <p>No complaints found.</p>
+        <div className="empty-state">
+          <h3>No complaints found</h3>
+          <p>There are no complaints matching the selected status filter.</p>
+        </div>
       ) : (
         <div className="complaint-list">
           {complaints.map((complaint) => {
@@ -101,36 +118,44 @@ export default function AdminComplaints() {
             return (
               <div className="complaint-item" key={complaint._id}>
                 <div className="complaint-item-top">
-                  <strong>{complaint.complaintId}</strong>
-                  <span>{complaint.status.replaceAll("_", " ")}</span>
+                  <span className="complaint-id">{complaint.complaintId}</span>
+                  <span
+                    className={`status-badge ${getStatusClass(
+                      complaint.status
+                    )}`}
+                  >
+                    {complaint.status.replaceAll("_", " ")}
+                  </span>
                 </div>
 
                 <h3>{complaint.title}</h3>
-                <p>{complaint.description}</p>
+                <p className="complaint-description">{complaint.description}</p>
+
+                <div className="complaint-meta">
+                  <span>
+                    Domain: {complaint.domain}
+                    {complaint.hostelWing && ` - ${complaint.hostelWing}`}
+                  </span>
+                  <span>Category: {complaint.category}</span>
+                  <span>Priority: {complaint.priority}</span>
+                  <span>
+                    Student: {complaint.studentId?.name || "Student"}
+                  </span>
+                  <span>
+                    Assigned to: {complaint.assignedTo?.name || "Not assigned"}
+                  </span>
+                </div>
 
                 <ImageEvidence
                   beforeImages={complaint.beforeImages || []}
                   afterImages={complaint.afterImages || []}
                 />
 
-                <p>
-                  <strong>Domain:</strong> {complaint.domain}
-                  {complaint.hostelWing && ` - ${complaint.hostelWing}`}
-                </p>
-
-                <p>
-                  <strong>Student:</strong>{" "}
-                  {complaint.studentId?.name || "Student"}
-                </p>
-
-                <p>
-                  <strong>Assigned to:</strong>{" "}
-                  {complaint.assignedTo?.name || "Not assigned"}
-                </p>
-
-                {["SUBMITTED", "ASSIGNED", "REOPENED"].includes(complaint.status) && (
-                  <div>
-                    <label>Assign Staff</label>
+                {["SUBMITTED", "ASSIGNED", "REOPENED"].includes(
+                  complaint.status
+                ) && (
+                  <div className="staff-action-box">
+                    <label>Assign Staff Member</label>
 
                     <select
                       defaultValue=""
@@ -138,7 +163,7 @@ export default function AdminComplaints() {
                         assignStaff(complaint._id, e.target.value)
                       }
                     >
-                      <option value="">Select staff member</option>
+                      <option value="">Select eligible staff member...</option>
 
                       {availableStaff.map((member) => (
                         <option key={member._id} value={member._id}>
@@ -148,7 +173,9 @@ export default function AdminComplaints() {
                     </select>
 
                     {availableStaff.length === 0 && (
-                      <p>No eligible staff accounts available.</p>
+                      <p className="form-hint">
+                        No eligible staff accounts available in this domain/wing.
+                      </p>
                     )}
                   </div>
                 )}
@@ -157,6 +184,6 @@ export default function AdminComplaints() {
           })}
         </div>
       )}
-    </div>
+    </DashboardLayout>
   );
 }

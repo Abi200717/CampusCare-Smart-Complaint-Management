@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../services/api";
 import ImageEvidence from "../components/ImageEvidence";
+import DashboardLayout from "./dashboards/DashboardLayout";
 
 export default function MyComplaints() {
   const [complaints, setComplaints] = useState([]);
@@ -84,25 +86,28 @@ export default function MyComplaints() {
     return status?.toLowerCase().replaceAll("_", "-");
   };
 
-  if (loading) {
-    return <div className="complaint-page">Loading complaints...</div>;
-  }
-
   return (
-    <div className="complaint-page">
-      <div className="complaint-list-header">
-        <div>
-          <h2>My Complaints</h2>
-          <p>Track your complaints and verify completed work.</p>
-        </div>
+    <DashboardLayout
+      title="My Complaints"
+      subtitle="Track your complaints, view status timelines, and verify completed work."
+    >
+      <div className="page-header-bar">
+        <div />
+        <Link to="/new-complaint" className="primary-link">
+          + Submit New Complaint
+        </Link>
       </div>
 
       {message && <div className="resolution-message">{message}</div>}
 
-      {complaints.length === 0 ? (
-        <div className="complaint-form-card">
-          <h3>No complaints submitted yet.</h3>
-          <p>Your submitted complaints will appear here.</p>
+      {loading ? (
+        <div className="empty-state">
+          <p>Loading complaints...</p>
+        </div>
+      ) : complaints.length === 0 ? (
+        <div className="empty-state">
+          <h3>No complaints submitted yet</h3>
+          <p>Click "Submit New Complaint" above to report a campus or hostel issue.</p>
         </div>
       ) : (
         <div className="complaint-list">
@@ -127,7 +132,7 @@ export default function MyComplaints() {
                 </div>
 
                 <h3>{complaint.title}</h3>
-                <p>{complaint.description}</p>
+                <p className="complaint-description">{complaint.description}</p>
 
                 <ImageEvidence
                   beforeImages={complaint.beforeImages || []}
@@ -139,30 +144,28 @@ export default function MyComplaints() {
                   {complaint.hostelWing && <span>{complaint.hostelWing}</span>}
                   <span>{complaint.category}</span>
                   <span>Priority: {complaint.priority}</span>
+                  {complaint.assignedTo && (
+                    <span>Assigned Staff: {complaint.assignedTo.name}</span>
+                  )}
                 </div>
 
                 <p className="complaint-date">
                   Submitted: {formatDate(complaint.createdAt)}
                 </p>
 
-                {complaint.assignedTo && (
-                  <p>
-                    <strong>Assigned Staff:</strong>{" "}
-                    {complaint.assignedTo.name}
-                  </p>
-                )}
-
-                <button
-                  type="button"
-                  className="timeline-toggle"
-                  onClick={() =>
-                    setExpandedId(isExpanded ? null : complaint._id)
-                  }
-                >
-                  {isExpanded
-                    ? "Hide Complaint Timeline"
-                    : "View Full Timeline"}
-                </button>
+                <div className="action-row">
+                  <button
+                    type="button"
+                    className="timeline-toggle"
+                    onClick={() =>
+                      setExpandedId(isExpanded ? null : complaint._id)
+                    }
+                  >
+                    {isExpanded
+                      ? "Hide Complaint Timeline"
+                      : "View Full Timeline"}
+                  </button>
+                </div>
 
                 {isExpanded && (
                   <div className="complaint-timeline">
@@ -225,10 +228,10 @@ export default function MyComplaints() {
                   <div className="resolution-panel">
                     <h3>Verify Complaint Resolution</h3>
 
-                    <p>
+                    <p className="complaint-description">
                       The maintenance team has submitted this complaint for your
-                      confirmation. Please check whether the issue has actually
-                      been fixed.
+                      confirmation. Please review the completion proof photos and
+                      confirm whether the issue has been resolved.
                     </p>
 
                     <label>Feedback (Optional)</label>
@@ -260,6 +263,18 @@ export default function MyComplaints() {
                       <option value="5">5 - Excellent</option>
                     </select>
 
+                    <label>
+                      Reopening Remarks (Required only when reopening)
+                    </label>
+                    <textarea
+                      rows="3"
+                      placeholder="Explain what is still not fixed..."
+                      value={decision.remarks || ""}
+                      onChange={(e) =>
+                        updateDecision(complaint._id, "remarks", e.target.value)
+                      }
+                    />
+
                     <div className="resolution-actions">
                       <button
                         type="button"
@@ -279,18 +294,6 @@ export default function MyComplaints() {
                         Reopen Issue
                       </button>
                     </div>
-
-                    <label>
-                      Reopening Remarks (Required only when reopening)
-                    </label>
-                    <textarea
-                      rows="3"
-                      placeholder="Explain what is still not fixed..."
-                      value={decision.remarks || ""}
-                      onChange={(e) =>
-                        updateDecision(complaint._id, "remarks", e.target.value)
-                      }
-                    />
                   </div>
                 )}
 
@@ -304,6 +307,6 @@ export default function MyComplaints() {
           })}
         </div>
       )}
-    </div>
+    </DashboardLayout>
   );
 }

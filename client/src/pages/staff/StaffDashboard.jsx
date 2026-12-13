@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import ImageEvidence from "../../components/ImageEvidence";
+import DashboardLayout from "../dashboards/DashboardLayout";
 
 export default function StaffDashboard() {
   const [complaints, setComplaints] = useState([]);
@@ -78,12 +79,15 @@ export default function StaffDashboard() {
     }
   };
 
-  return (
-    <div className="complaint-page">
-      <h2>My Assigned Tasks</h2>
-      <p>Manage complaints assigned to you.</p>
+  const getStatusClass = (status) =>
+    status?.toLowerCase().replaceAll("_", "-");
 
-      {message && <p>{message}</p>}
+  return (
+    <DashboardLayout
+      title="My Assigned Tasks"
+      subtitle="Manage maintenance complaints assigned to you and submit completion proof."
+    >
+      {message && <div className="resolution-message">{message}</div>}
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -108,31 +112,43 @@ export default function StaffDashboard() {
       </div>
 
       {loading ? (
-        <p>Loading tasks...</p>
+        <div className="empty-state">
+          <p>Loading assigned tasks...</p>
+        </div>
       ) : complaints.length === 0 ? (
-        <p>No tasks assigned to you currently.</p>
+        <div className="empty-state">
+          <h3>No tasks assigned currently</h3>
+          <p>New complaints assigned to you by your administrator will appear here.</p>
+        </div>
       ) : (
         <div className="complaint-list">
           {complaints.map((complaint) => (
             <div className="complaint-item" key={complaint._id}>
+              <div className="complaint-item-top">
+                <span className="complaint-id">{complaint.complaintId}</span>
+                <span
+                  className={`status-badge ${getStatusClass(
+                    complaint.status
+                  )}`}
+                >
+                  {complaint.status.replaceAll("_", " ")}
+                </span>
+              </div>
+
               <h3>{complaint.title}</h3>
+              <p className="complaint-description">{complaint.description}</p>
 
-              <p>{complaint.complaintId}</p>
-              <p>{complaint.description}</p>
-
-              <p>
-                <strong>Domain:</strong> {complaint.domain}
-                {complaint.hostelWing && ` - ${complaint.hostelWing}`}
-              </p>
-
-              <p>
-                <strong>Student:</strong>{" "}
-                {complaint.studentId?.name || "Student"}
-              </p>
-
-              <p>
-                <strong>Status:</strong> {complaint.status.replaceAll("_", " ")}
-              </p>
+              <div className="complaint-meta">
+                <span>
+                  Domain: {complaint.domain}
+                  {complaint.hostelWing && ` - ${complaint.hostelWing}`}
+                </span>
+                <span>Category: {complaint.category}</span>
+                <span>Priority: {complaint.priority}</span>
+                <span>
+                  Student: {complaint.studentId?.name || "Student"}
+                </span>
+              </div>
 
               <ImageEvidence
                 beforeImages={complaint.beforeImages || []}
@@ -142,10 +158,13 @@ export default function StaffDashboard() {
               {["ASSIGNED", "IN_PROGRESS", "REOPENED"].includes(
                 complaint.status
               ) ? (
-                <>
-                  <label>Work Remarks</label>
+                <div className="staff-action-box">
+                  <label htmlFor={`remarks-${complaint._id}`}>
+                    Work Remarks
+                  </label>
 
                   <textarea
+                    id={`remarks-${complaint._id}`}
                     rows="3"
                     placeholder="Describe the work completed or progress made..."
                     value={remarks[complaint._id] || ""}
@@ -159,9 +178,12 @@ export default function StaffDashboard() {
 
                   {complaint.status === "IN_PROGRESS" && (
                     <div className="completion-upload">
-                      <label>Upload Completion Proof Photos</label>
+                      <label htmlFor={`proof-${complaint._id}`}>
+                        Upload Completion Proof Photos (Required)
+                      </label>
 
                       <input
+                        id={`proof-${complaint._id}`}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         multiple
@@ -188,40 +210,48 @@ export default function StaffDashboard() {
 
                       <p className="form-hint">
                         {(afterImages[complaint._id] || []).length} image(s)
-                        selected
+                        selected (Max 4 images, 5 MB each)
                       </p>
                     </div>
                   )}
 
-                  {["ASSIGNED", "REOPENED"].includes(complaint.status) && (
-                    <button
-                      onClick={() =>
-                        updateStatus(complaint._id, "IN_PROGRESS")
-                      }
-                    >
-                      {complaint.status === "REOPENED"
-                        ? "Resume Work"
-                        : "Start Work"}
-                    </button>
-                  )}
+                  <div className="action-row">
+                    {["ASSIGNED", "REOPENED"].includes(complaint.status) && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() =>
+                          updateStatus(complaint._id, "IN_PROGRESS")
+                        }
+                      >
+                        {complaint.status === "REOPENED"
+                          ? "Resume Work"
+                          : "Start Work"}
+                      </button>
+                    )}
 
-                  {complaint.status === "IN_PROGRESS" && (
-                    <button
-                      onClick={() =>
-                        updateStatus(complaint._id, "AWAITING_CONFIRMATION")
-                      }
-                    >
-                      Submit for Student Confirmation
-                    </button>
-                  )}
-                </>
+                    {complaint.status === "IN_PROGRESS" && (
+                      <button
+                        type="button"
+                        className="btn-success"
+                        onClick={() =>
+                          updateStatus(complaint._id, "AWAITING_CONFIRMATION")
+                        }
+                      >
+                        Submit for Student Confirmation
+                      </button>
+                    )}
+                  </div>
+                </div>
               ) : (
-                <p>Waiting for student confirmation.</p>
+                <div className="awaiting-banner">
+                  Completion proof submitted — waiting for student confirmation.
+                </div>
               )}
             </div>
           ))}
         </div>
       )}
-    </div>
+    </DashboardLayout>
   );
 }

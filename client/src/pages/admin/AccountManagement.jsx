@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import DashboardLayout from "../dashboards/DashboardLayout";
 
 export default function AccountManagement() {
   const { user } = useAuth();
@@ -87,17 +88,23 @@ export default function AccountManagement() {
   };
 
   return (
-    <div className="complaint-page">
-      <div className="complaint-form-card">
-        <h2>Account Management</h2>
-        <p>Create and manage accounts under your authority.</p>
+    <DashboardLayout
+      title="Account Management"
+      subtitle="Create and manage admin or staff accounts under your authority."
+    >
+      {message && <div className="resolution-message">{message}</div>}
 
-        {message && <p>{message}</p>}
+      <div className="complaint-form-card" style={{ marginBottom: "32px" }}>
+        <h2>Create New Account</h2>
+        <p className="complaint-subtitle">
+          Assign the appropriate role and hostel wing scope for staff or sub-admins.
+        </p>
 
         <form onSubmit={handleSubmit}>
           <label>Full Name</label>
           <input
             name="name"
+            placeholder="Enter full name"
             value={form.name}
             onChange={handleChange}
             required
@@ -107,6 +114,7 @@ export default function AccountManagement() {
           <input
             type="email"
             name="email"
+            placeholder="Enter official email"
             value={form.email}
             onChange={handleChange}
             required
@@ -116,6 +124,7 @@ export default function AccountManagement() {
           <input
             type="password"
             name="password"
+            placeholder="Minimum 8 characters"
             minLength="8"
             value={form.password}
             onChange={handleChange}
@@ -160,35 +169,59 @@ export default function AccountManagement() {
           )}
 
           {form.role === "HOSTEL_STAFF" && (
-            <p>
+            <div className="hostel-note" style={{ marginTop: "14px" }}>
               Hostel Wing: <strong>{user?.hostelWing}</strong>{" "}
               (inherited from your Hostel Admin account)
-            </p>
+            </div>
           )}
 
           <button type="submit">Create Account</button>
         </form>
       </div>
 
-      <div className="complaint-list-container">
-        <h2>Managed Accounts</h2>
+      <div className="dashboard-section">
+        <h2>Managed Accounts ({users.length})</h2>
 
         {loading ? (
-          <p>Loading accounts...</p>
+          <div className="empty-state">
+            <p>Loading accounts...</p>
+          </div>
         ) : users.length === 0 ? (
-          <p>No accounts created yet.</p>
+          <div className="empty-state">
+            <h3>No accounts created yet</h3>
+            <p>Accounts you create using the form above will appear here.</p>
+          </div>
         ) : (
-          users.map((item) => (
-            <div className="complaint-item" key={item._id}>
-              <h3>{item.name}</h3>
-              <p>{item.email}</p>
-              <p>{item.role.replaceAll("_", " ")}</p>
-              {item.hostelWing && <p>Wing: {item.hostelWing}</p>}
-              <p>Account: {item.isActive === false ? "Inactive" : "Active"}</p>
-            </div>
-          ))
+          <div className="complaint-list">
+            {users.map((item) => (
+              <div className="complaint-item" key={item._id}>
+                <div className="complaint-item-top">
+                  <span className="complaint-id">
+                    {item.role.replaceAll("_", " ")}
+                  </span>
+                  <span
+                    className={`status-badge ${
+                      item.isActive === false ? "reopened" : "resolved"
+                    }`}
+                  >
+                    {item.isActive === false ? "Inactive" : "Active"}
+                  </span>
+                </div>
+
+                <h3>{item.name}</h3>
+                <p className="complaint-description">{item.email}</p>
+
+                <div className="complaint-meta">
+                  {item.registerNumber && (
+                    <span>ID: {item.registerNumber}</span>
+                  )}
+                  {item.hostelWing && <span>Wing: {item.hostelWing}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

@@ -14,37 +14,37 @@ const getImageUrl = (url) => {
 };
 
 function ImageGallery({ title, images = [] }) {
-  if (!images || images.length === 0) {
-    return (
-      <div className="evidence-section">
-        <h4>{title}</h4>
-        <p className="no-evidence">No photos uploaded.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="evidence-section">
       <h4>{title}</h4>
 
-      <div className="evidence-grid">
-        {images.map((image, index) => (
-          <a
-            key={image._id || image.url || index}
-            href={getImageUrl(image.url)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="evidence-image-link"
-          >
-            <img
-              src={getImageUrl(image.url)}
-              alt={`${title} ${index + 1}`}
-              className="evidence-image"
-              loading="lazy"
-            />
-          </a>
-        ))}
-      </div>
+      {!images || images.length === 0 ? (
+        <p className="no-evidence">No photos uploaded.</p>
+      ) : (
+        <div className="evidence-grid">
+          {images.map((image, index) => {
+            const rawUrl = typeof image === "string" ? image : image?.url;
+            const fullUrl = getImageUrl(rawUrl);
+
+            return (
+              <a
+                key={image?._id || rawUrl || index}
+                href={fullUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="evidence-image-link"
+              >
+                <img
+                  src={fullUrl}
+                  alt={image?.originalName || `${title} ${index + 1}`}
+                  className="evidence-image"
+                  loading="lazy"
+                />
+              </a>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
