@@ -10,6 +10,7 @@ import AccountManagement from "./pages/admin/AccountManagement";
 import AdminComplaints from "./pages/admin/AdminComplaints";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import SuperAdminMonitoring from "./pages/admin/SuperAdminMonitoring";
+import AnalyticsDashboard from "./pages/dashboards/AnalyticsDashboard";
 
 function App() {
   return (
@@ -52,9 +53,9 @@ function App() {
           <Route
             path="/admin/accounts"
             element={
-             <ProtectedRoute>
-             <AccountManagement />
-             </ProtectedRoute>
+              <ProtectedRoute>
+                <AccountManagement />
+              </ProtectedRoute>
             }
           />
 
@@ -81,6 +82,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <SuperAdminMonitoring />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/analytics"
+            element={
+              <ProtectedRoute>
+                <AnalyticsDashboard />
               </ProtectedRoute>
             }
           />

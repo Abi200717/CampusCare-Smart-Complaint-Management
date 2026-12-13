@@ -9,6 +9,7 @@ const accountRoutes = require("./routes/accountRoutes");
 const assignmentRoutes = require("./routes/assignmentRoutes");
 const staffComplaintRoutes = require("./routes/staffComplaintRoutes");
 const path = require("path");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ app.use("/api/admin/accounts", accountRoutes);
 app.use("/api/admin/complaints", assignmentRoutes);
 app.use("/api/staff/complaints", staffComplaintRoutes);
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/api/analytics", analyticsRoutes);
 
 // Connect to MongoDB
 connectDB();

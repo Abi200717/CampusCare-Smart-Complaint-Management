@@ -1,7 +1,21 @@
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 function DashboardLayout({ title, subtitle, children }) {
   const { user, logout } = useAuth();
+
+  const isAdmin = ["CAMPUS_ADMIN", "HOSTEL_ADMIN", "SUPER_ADMIN"].includes(
+    user?.role
+  );
+
+  const complaintsRoute =
+    user?.role === "STUDENT"
+      ? "/my-complaints"
+      : user?.role === "SUPER_ADMIN"
+      ? "/super-admin/monitoring"
+      : isAdmin
+      ? "/admin/complaints"
+      : "/staff/dashboard";
 
   return (
     <div className="dashboard-page">
@@ -14,21 +28,45 @@ function DashboardLayout({ title, subtitle, children }) {
         <div className="sidebar-menu">
           <p className="menu-heading">WORKSPACE</p>
 
-          <div className="menu-item active">
+          <NavLink
+            to="/dashboard"
+            className={({ isActive }) =>
+              isActive ? "menu-item active" : "menu-item"
+            }
+          >
             <span>▦</span> Dashboard
-          </div>
+          </NavLink>
 
-          <div className="menu-item">
+          <NavLink
+            to={complaintsRoute}
+            className={({ isActive }) =>
+              isActive ? "menu-item active" : "menu-item"
+            }
+          >
             <span>▤</span> Complaints
-          </div>
+          </NavLink>
 
-          <div className="menu-item">
-            <span>♧</span> Notifications
-          </div>
+          {isAdmin && (
+            <NavLink
+              to="/analytics"
+              className={({ isActive }) =>
+                isActive ? "menu-item active" : "menu-item"
+              }
+            >
+              <span>📊</span> Analytics & Reports
+            </NavLink>
+          )}
 
-          <div className="menu-item">
-            <span>⚙</span> Settings
-          </div>
+          {isAdmin && (
+            <NavLink
+              to="/admin/accounts"
+              className={({ isActive }) =>
+                isActive ? "menu-item active" : "menu-item"
+              }
+            >
+              <span>⚙</span> Manage Accounts
+            </NavLink>
+          )}
         </div>
 
         <div className="sidebar-profile">
